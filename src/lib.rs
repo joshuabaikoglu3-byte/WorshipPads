@@ -8,6 +8,7 @@
 pub mod audio_output;
 pub mod controller;
 pub mod i18n;
+pub mod led_feedback;
 pub mod midi_input;
 pub mod midi_message;
 pub mod settings;

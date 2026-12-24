@@ -19,7 +19,7 @@ use crate::settings::{
     SliderControl, SongSound, SoundPreset,
 };
 use crate::synth::SynthTarget;
-use crate::{RepaintRequest, audio_output, midi_input};
+use crate::{RepaintRequest, audio_output, led_feedback, midi_input};
 
 const SETTINGS_STORAGE_KEY: &str = "settings";
 const MIDI_ACTIVITY_BLINK: Duration = Duration::from_millis(120);
@@ -167,6 +167,7 @@ impl WorshipPadsApp {
         let repaint_request: RepaintRequest = Arc::new(move || egui_context.request_repaint());
         audio_output::spawn_audio_supervisor(controller.clone(), synth_target, repaint_request.clone());
         midi_input::spawn_midi_watcher(controller.clone(), repaint_request);
+        led_feedback::spawn_led_feedback(controller.clone());
 
         Self { controller, window_state: WindowState::new(flat_sign) }
     }

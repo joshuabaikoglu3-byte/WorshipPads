@@ -159,6 +159,24 @@ impl PadController {
         self.playing_pitch_class
     }
 
+    /// Which mapped buttons should be lit: the sounding key, the current sound and Play while a pad sounds.
+    pub fn button_lights(&self) -> BTreeMap<u8, bool> {
+        let mut button_lights: BTreeMap<u8, bool> = BTreeMap::new();
+        for (mappable_control, controller_number) in &self.settings.controller_numbers {
+            let is_lit = match mappable_control {
+                MidiMappableControl::Key(pitch_class) => self.playing_pitch_class == Some(*pitch_class),
+                MidiMappableControl::Sound(sound_preset) => self.settings.sound_preset == *sound_preset,
+                MidiMappableControl::Play => self.playing_pitch_class.is_some(),
+                MidiMappableControl::Stop
+                | MidiMappableControl::PreviousSong
+                | MidiMappableControl::NextSong
+                | MidiMappableControl::Slider(_) => continue,
+            };
+            *button_lights.entry(*controller_number).or_insert(false) |= is_lit;
+        }
+        button_lights
+    }
+
     pub fn learning_control(&self) -> Option<MidiMappableControl> {
         self.learning_control
     }
@@ -925,6 +943,26 @@ mod tests {
         pad_controller.delete_active_setlist();
         assert_eq!(pad_controller.settings().setlists.len(), 1);
         assert_eq!(pad_controller.settings().active_setlist().songs.len(), 3);
+    }
+
+    #[test]
+    fn button_lights_follow_the_key_and_the_sound() {
+        let (mut pad_controller, _) = controller_with_songs();
+        pad_controller.toggle_learning(MidiMappableControl::Sound(SoundPreset::Organ));
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 24, 127]);
+        pad_controller.toggle_learning(MidiMappableControl::Key(0));
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 46, 127]);
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 46, 0]);
+        pad_controller.cancel_learning();
+
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 24, 127]);
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 46, 127]);
+        let button_lights = pad_controller.button_lights();
+        assert_eq!(button_lights.get(&24), Some(&true));
+        assert_eq!(button_lights.get(&46), Some(&true));
+
+        pad_controller.stop();
+        assert_eq!(pad_controller.button_lights().get(&46), Some(&false));
     }
 
     #[test]
