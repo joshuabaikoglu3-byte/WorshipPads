@@ -616,6 +616,11 @@ impl PadController {
                         self.play_next_song();
                     }
                 }
+                MidiMappableControl::Sound(sound_preset) => {
+                    if is_button_press {
+                        self.select_sound_preset(sound_preset);
+                    }
+                }
             }
         }
     }
@@ -920,6 +925,22 @@ mod tests {
         pad_controller.delete_active_setlist();
         assert_eq!(pad_controller.settings().setlists.len(), 1);
         assert_eq!(pad_controller.settings().active_setlist().songs.len(), 3);
+    }
+
+    #[test]
+    fn learned_sound_buttons_switch_the_sound() {
+        let (mut pad_controller, _) = controller_with_songs();
+        pad_controller.toggle_learning(MidiMappableControl::Sound(SoundPreset::Organ));
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 50, 127]);
+        pad_controller.toggle_learning(MidiMappableControl::Sound(SoundPreset::Warm));
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 51, 127]);
+
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 50, 127]);
+        assert_eq!(pad_controller.settings().sound_preset, SoundPreset::Organ);
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 50, 0]);
+        assert_eq!(pad_controller.settings().sound_preset, SoundPreset::Organ);
+        pad_controller.handle_midi_message("nanoKONTROL Studio", &[0xB0, 51, 127]);
+        assert_eq!(pad_controller.settings().sound_preset, SoundPreset::Warm);
     }
 
     #[test]

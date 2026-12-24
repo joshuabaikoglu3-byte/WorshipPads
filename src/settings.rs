@@ -198,6 +198,8 @@ pub enum MidiMappableControl {
     NextSong,
     /// Brings back the key that sounded last.
     Play,
+    /// A button that switches to this sound.
+    Sound(SoundPreset),
 }
 
 impl MidiMappableControl {
@@ -209,6 +211,7 @@ impl MidiMappableControl {
             Self::PreviousSong,
             Self::NextSong,
         ])
+        .chain(SoundPreset::ALL.into_iter().map(Self::Sound))
     }
 
     pub fn label(self, language: Language) -> &'static str {
@@ -223,6 +226,14 @@ impl MidiMappableControl {
             (Self::PreviousSong, Language::Dutch) => "Vorig lied",
             (Self::NextSong, Language::English) => "Next song",
             (Self::NextSong, Language::Dutch) => "Volgend lied",
+            (Self::Sound(SoundPreset::Warm), Language::English) => "Sound: Warm",
+            (Self::Sound(SoundPreset::Warm), Language::Dutch) => "Klank: Warm",
+            (Self::Sound(SoundPreset::Bright), Language::English) => "Sound: Bright",
+            (Self::Sound(SoundPreset::Bright), Language::Dutch) => "Klank: Helder",
+            (Self::Sound(SoundPreset::Soft), Language::English) => "Sound: Soft",
+            (Self::Sound(SoundPreset::Soft), Language::Dutch) => "Klank: Zacht",
+            (Self::Sound(SoundPreset::Organ), Language::English) => "Sound: Organ",
+            (Self::Sound(SoundPreset::Organ), Language::Dutch) => "Klank: Orgel",
         }
     }
 }
